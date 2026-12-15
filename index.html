@@ -81,13 +81,33 @@
   .celebrate .big{font-size:clamp(3rem,12vw,5.5rem)}
   @media (max-width:520px){.stat b{font-size:1.5rem}.stats{gap:8px}}
   @media (prefers-reduced-motion:reduce){.w1,.w2,.w3{animation:none}.fill{transition:none}}
+
+  /* ===== Holiday touches (only shown while body has .holiday) ===== */
+  .hol{display:none}
+  body.holiday .hol{display:block}
+  .lights{position:absolute;top:0;left:0;width:100%;height:46px;z-index:3;pointer-events:none;overflow:hidden}
+  .lights svg{width:100%;height:46px}
+  .bulb{animation:twinkle 2.4s ease-in-out infinite}
+  .bulb:nth-child(3n){animation-delay:.8s}
+  .bulb:nth-child(3n+1){animation-delay:1.6s}
+  @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.35}}
+  .snow{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+  .flake{position:absolute;top:-20px;color:#fff;text-shadow:0 0 4px rgba(108,195,232,.8);
+    animation:fall linear infinite;opacity:.9}
+  @keyframes fall{to{transform:translate(30px,110vh) rotate(200deg)}}
+  .santa-hat{position:absolute;top:6px;right:calc(8% + 18px);width:66px;z-index:2;transform:rotate(18deg)}
+  .d .hi{position:absolute;font-size:.6rem;top:1px;left:2px}
+  @media (prefers-reduced-motion:reduce){.bulb,.flake{animation:none}.flake{display:none}}
 </style>
 </head>
 <body>
 <div class="sun"></div>
+<svg class="santa-hat hol" viewBox="0 0 60 50" aria-hidden="true"><path d="M6 40 C14 14 34 2 52 10 C44 14 40 24 42 40Z" fill="#e8786a"/><circle cx="52" cy="10" r="6" fill="#fff"/><rect x="2" y="36" width="44" height="10" rx="5" fill="#fff"/></svg>
+<div class="lights hol" aria-hidden="true" id="lights"></div>
+<div class="snow hol" aria-hidden="true" id="snow"></div>
 <header>
   <h1>Days Until Chene<br>Rings the Bell</h1>
-  <p class="sub">One wave at a time 🌊</p>
+  <p class="sub">One wave at a time 🌊<span style="display:none;margin-top:4px" id="holSub">Seas and greetings ❄️</span></p>
 </header>
 
 <main>
@@ -113,14 +133,14 @@
   <div class="legend">
     <span><i style="background:var(--sea)"></i>Done</span>
     <span><i style="background:var(--mist)"></i>Upcoming</span>
-    <span><i style="background:#fdeee8"></i>Holiday off</span>
+    <span><i style="background:#fdeee8"></i>Day off</span>
     <span><i style="background:linear-gradient(135deg,#ffe9a8,#f6c96b)"></i>Bell day</span>
     <span><i style="background:transparent;outline:3px solid var(--navy);outline-offset:-3px"></i>Today</span>
   </div>
   <div class="months" id="months"></div>
 </main>
 
-<footer>Sending love, sunshine, and ocean breezes 💙</footer>
+<footer id="foot">Sending love, sunshine, and ocean breezes 💙</footer>
 
 <div class="waves" aria-hidden="true">
   <svg class="w1" viewBox="0 0 1440 130" preserveAspectRatio="none"><path fill="#6cc3e8" d="M0,60 C120,20 240,100 360,60 C480,20 600,100 720,60 C840,20 960,100 1080,60 C1200,20 1320,100 1440,60 L1440,130 L0,130Z"/></svg>
@@ -131,14 +151,17 @@
 <script>
 /* ====== EDIT HERE IF DATES CHANGE ====== */
 const START_DATE = "2026-11-19";      // first treatment
-const LAST_DATE  = "2027-01-11";      // last treatment (bell day)
+const LAST_DATE  = "2027-01-12";      // last treatment (bell day)
 const DAYS_OFF = [                     // weekdays with no treatment (weekends are skipped automatically)
   "2026-11-26",  // Thanksgiving
   "2026-11-27",  // Black Friday
   "2026-12-02",  // Weather cancellation (rescheduled)
+  "2026-12-10",  // Rescheduled
   "2026-12-25",  // Christmas
   "2027-01-01"   // New Year's Day
 ];
+const HOLIDAY_FROM  = "2026-11-26";   // holiday decorations show between these dates
+const HOLIDAY_UNTIL = "2027-01-06";
 /* ======================================= */
 
 const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
@@ -220,6 +243,34 @@ if (daysToBell > 0) {
   $("message").textContent = "All " + TOTAL_TREATMENTS + " treatments done. Time for the beach! 🏖️";
 }
 
+// Holiday touches
+const isHoliday = mtToday >= parse(HOLIDAY_FROM) && mtToday <= parse(HOLIDAY_UNTIL);
+if (isHoliday) {
+  document.body.classList.add("holiday");
+  $("holSub").style.display = "block";
+  $("foot").textContent = "Sending love, sunshine, and a little holiday sparkle 💙✨";
+  // String of lights in her blues, with a little coral and gold
+  const colors = ["#6cc3e8","#ffffff","#a9def5","#f6c96b","#2e8fbf","#f4a38c"];
+  let svg = '<svg viewBox="0 0 1000 46" preserveAspectRatio="none"><path d="M0,6 Q50,30 100,6 T200,6 T300,6 T400,6 T500,6 T600,6 T700,6 T800,6 T900,6 T1000,6" fill="none" stroke="#1d5f82" stroke-width="1.5" opacity=".5"/>';
+  for (let i = 0; i < 20; i++) {
+    const x = 25 + i * 50, y = (i % 2 === 0) ? 14 : 6;
+    svg += '<g class="bulb"><rect x="'+(x-2)+'" y="'+(y-4)+'" width="4" height="5" fill="#1d5f82" opacity=".6"/><ellipse cx="'+x+'" cy="'+(y+6)+'" rx="4.5" ry="7" fill="'+colors[i%colors.length]+'" stroke="rgba(29,95,130,.25)"/></g>';
+  }
+  $("lights").innerHTML = svg + "</svg>";
+  // Gentle snowfall
+  const snow = $("snow");
+  for (let i = 0; i < 26; i++) {
+    const f = document.createElement("span");
+    f.className = "flake";
+    f.textContent = i % 3 ? "•" : "❄";
+    f.style.left = Math.random() * 100 + "%";
+    f.style.fontSize = (8 + Math.random() * 10) + "px";
+    f.style.animationDuration = (9 + Math.random() * 10) + "s";
+    f.style.animationDelay = (-Math.random() * 18) + "s";
+    snow.appendChild(f);
+  }
+}
+
 // Calendar months
 const monthsEl = $("months");
 const first = parse(START_DATE);
@@ -241,10 +292,11 @@ while (m <= lastMonth) {
     let title = "";
     if (k === key(bell)) { cls += " bell"; title = "Bell day — last treatment!"; }
     else if (treatSet.has(k)) { cls += dt < today ? " done" : " upcoming"; title = "Treatment " + (treatments.findIndex(t => key(t) === k) + 1); }
-    else if (offSet.has(k)) { cls += " holiday"; title = "Holiday — day off"; }
+    else if (offSet.has(k)) { cls += " holiday"; title = "Day off"; }
     else cls += " off";
     if (k === key(mtToday)) cls += " today";
-    grid.insertAdjacentHTML("beforeend", '<div class="'+cls+'" title="'+title+'">'+day+'</div>');
+    const icon = isHoliday ? ({"2026-12-25":"🎄","2027-01-01":"✨","2026-12-24":"⭐","2026-12-31":"🥂"})[k] : "";
+    grid.insertAdjacentHTML("beforeend", '<div class="'+cls+'" title="'+title+'">'+(icon?'<span class="hi">'+icon+'</span>':'')+day+'</div>');
   }
   box.appendChild(grid);
   monthsEl.appendChild(box);
